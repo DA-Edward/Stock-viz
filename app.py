@@ -214,10 +214,19 @@ def _compute_momentum(prices: pd.Series, window_steps: int) -> float:
     float
         The momentum percentage.
     """
+    # If there are not enough observations to look back ``window_steps``
+    # periods plus the current period then the momentum cannot be
+    # computed.
     if len(prices) <= window_steps:
         return float("nan")
-    past_price = prices.iloc[-window_steps - 1]
-    current_price = prices.iloc[-1]
+    # ``iloc`` returns a scalar for a Series; convert explicitly to float
+    try:
+        past_price = float(prices.iloc[-window_steps - 1])
+        current_price = float(prices.iloc[-1])
+    except Exception:
+        # fall back to NaN on unexpected structures
+        return float("nan")
+    # avoid divide‑by‑zero: if the past price is zero, momentum is undefined
     if past_price == 0:
         return float("nan")
     return (current_price - past_price) / past_price * 100.0
